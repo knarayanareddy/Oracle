@@ -2,7 +2,7 @@
 # ORACLE API — Dockerfile
 # Multi-stage: build deps + runtime. Railway/Render compatible.
 # ════════════════════════════════════════════════════════════════
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # ── Runtime ──
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
