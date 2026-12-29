@@ -15,7 +15,7 @@ supabase==2.7.4
 
 # LLM / Agent orchestration (ADR-005, ADR-006)
 langchain==0.3.4
-langchain-core==0.3.12
+langchain-core==1.9.6
 langchain-openai==0.2.3
 langchain-community==0.3.3
 langgraph==0.2.39
