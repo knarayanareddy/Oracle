@@ -33,18 +33,29 @@ export function getServiceClient() {
   })
 }
 
-/** Extract the user id from a JWT (anon path) or fall back to demo user. */
-export function resolveUserId(req: Request): string {
-  const demo = Deno.env.get('DEMO_USER_ID') ?? '00000000-0000-0000-0000-000000000001'
-  const auth = req.headers.get('Authorization')
-  if (!auth) return demo
-  try {
-    const token = auth.replace('Bearer ', '')
-    const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload.sub ?? demo
-  } catch {
-    return demo
+/**
+ * Resolve the caller's user id.
+ * Verifies the Authorization bearer token with Supabase Auth.
+ * Falls back to the demo user ONLY when DEMO_MODE=true is explicitly set.
+ * Returns null when authentication fails.
+ */
+export async function resolveUserId(req: Request): Promise<string | null> {
+  const auth = req.headers.get('Authorization') ?? ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+  if (token) {
+    try {
+      const supabase = getServiceClient()
+      const { data, error } = await supabase.auth.getUser(token)
+      if (!error && data.user?.id) return data.user.id
+      return null
+    } catch {
+      return null
+    }
   }
+  if (Deno.env.get('DEMO_MODE') === 'true') {
+    return Deno.env.get('DEMO_USER_ID') ?? '00000000-0000-0000-0000-000000000001'
+  }
+  return null
 }
 
 export interface FeedEventInput {

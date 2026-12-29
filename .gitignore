@@ -60,3 +60,6 @@ coverage/
 
 # ── Misc ──────────────────────────────────────────────────────
 .turbo
+
+# TypeScript build info
+*.tsbuildinfo

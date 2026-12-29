@@ -31,6 +31,36 @@ def test_health_check():
     assert "services" in data
 
 
+# ── Internal service auth fails closed ──
+def test_internal_auth_requires_secret(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+    from config import settings
+
+    monkeypatch.setattr(settings, "secret_key", "test-service-secret")
+    client = TestClient(app)
+    resp = client.post("/api/v1/strategy/parse", json={"description": "test"})
+    assert resp.status_code == 403
+    resp = client.post(
+        "/api/v1/strategy/parse",
+        json={"description": "test"},
+        headers={"X-Oracle-Secret": "wrong-secret"},
+    )
+    assert resp.status_code == 403
+
+
+def test_internal_auth_rejects_default_secret_in_production(monkeypatch):
+    from fastapi.testclient import TestClient
+    from main import app
+    from config import settings
+
+    monkeypatch.setattr(settings, "secret_key", "dev-insecure-change-me")
+    monkeypatch.setattr(settings, "demo_user_id", "11111111-1111-1111-1111-111111111111")
+    client = TestClient(app)
+    resp = client.post("/api/v1/strategy/parse", json={"description": "test"})
+    assert resp.status_code == 503
+
+
 # ── Swarm config validation ──
 def test_swarm_config_defaults():
     from services.mirofish import SwarmConfig

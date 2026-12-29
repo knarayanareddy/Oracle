@@ -2,6 +2,7 @@
 # ORACLE FastAPI — Application Entry Point
 # Wires CORS, rate limiting, routers, lifespan, health checks.
 # ════════════════════════════════════════════════════════════════
+import hmac
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -80,12 +81,24 @@ async def internal_auth(request: Request, call_next):
     if request.url.path in public_paths or request.method == "OPTIONS":
         return await call_next(request)
 
-    # Endpoints called by Edge Functions carry X-Oracle-Secret
-    # Frontend calls go through Supabase PostgREST (not here directly),
-    # so any direct call to FastAPI must present the secret.
+    # Endpoints called by Edge Functions carry X-Oracle-Secret.
+    # Direct calls to FastAPI must present the secret. Fail closed when no
+    # real secret is configured, except in explicit demo mode.
+    if not settings.secret_key or settings.secret_key == "dev-insecure-change-me":
+        if settings.demo_user_id == "00000000-0000-0000-0000-000000000001":
+            logger.warning("internal_auth_demo_mode", path=request.url.path)
+            return await call_next(request)
+        return JSONResponse(
+            {"error": "Service secret is not configured"},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
     secret = request.headers.get("X-Oracle-Secret", "")
-    if secret and secret != settings.secret_key and settings.secret_key != "dev-insecure-change-me":
-        return JSONResponse({"error": "Invalid service secret"}, status_code=status.HTTP_403_FORBIDDEN)
+    if not secret or not hmac.compare_digest(secret, settings.secret_key):
+        return JSONResponse(
+            {"error": "Invalid service secret"},
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
 
     response = await call_next(request)
     return response
