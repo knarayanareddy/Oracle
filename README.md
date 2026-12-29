@@ -8,7 +8,7 @@
 
 [![Status](https://img.shields.io/badge/status-active-success)]()
 [![Version](https://img.shields.io/badge/version-1.0.0-blue)]()
-[![Tests](https://img.shields.io/badge/tests-40%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-42%20passing-brightgreen)]()
 [![License](https://img.shields.io/badge/license-UNLICENSED-red)]()
 [![GDPR](https://img.shields.io/badge/compliance-GDPR%2FAVG-orange)]()
 
@@ -155,7 +155,7 @@ oracle/
 │       │   ├── memory.py         # Memory service facade
 │       │   ├── security.py       # Runtime leak guards
 │       │   └── signals/          # L1-L5 signal pipelines
-│       ├── tests/                # 40 pytest tests
+│       ├── tests/                # 42 pytest tests
 │       ├── config.py             # Pydantic settings (Addendum D)
 │       ├── main.py               # FastAPI app entry point
 │       └── Dockerfile
@@ -401,3 +401,11 @@ _This document and all code artifacts adhere to the Single Source of Truth (SSOT
 _principle. If any artifact conflicts with the design doc, the design doc wins._
 
 </div>
+
+## Security notes
+
+- The FastAPI middleware requires `X-Oracle-Secret` to match `SECRET_KEY` for all non-public routes. It rejects requests when `SECRET_KEY` is missing or still set to the default, unless explicit demo mode is active (`DEMO_USER_ID` is the demo UUID).
+- Supabase Edge Functions verify the caller's bearer token with Supabase Auth. A caller cannot supply another `user_id`. The demo user fallback is only active when `DEMO_MODE=true`.
+- The RLS demo-user bypass is gated on the database setting `app.demo_mode = 'on'`. Without it, policies require `auth.uid()`.
+- Frontend calls to FastAPI must not embed `X-Oracle-Secret` in browser code. Route privileged calls through Edge Functions or another server-side proxy before production use.
+- Deployment jobs were removed from CI. Deploy from the Vercel/Railway dashboards or an operator-controlled pipeline.

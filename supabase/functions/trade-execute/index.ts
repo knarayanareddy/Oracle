@@ -24,17 +24,23 @@ Deno.serve(async (req: Request) => {
     } = await req.json()
 
     // ── Validate ──
-    if (!user_id || !symbol || !action) {
-      return jsonResponse({ error: 'user_id, symbol, action required' }, 400)
+    if (!symbol || !action) {
+      return jsonResponse({ error: 'symbol and action required' }, 400)
+    }
+    const userId = await resolveUserId(req)
+    if (!userId) {
+      return jsonResponse({ error: 'Unauthorized' }, 401)
+    }
+    if (user_id && user_id !== userId) {
+      return jsonResponse({ error: 'user_id does not match authenticated user' }, 403)
     }
     if (!VALID_ACTIONS.includes(action)) {
       return jsonResponse({ error: `Invalid action: ${action}` }, 400)
     }
-    if (quantity <= 0 || price <= 0) {
+    if (!(quantity > 0) || !(price > 0)) {
       return jsonResponse({ error: 'quantity and price must be positive' }, 400)
     }
 
-    const userId = user_id ?? resolveUserId(req)
     const totalValue = +(quantity * price).toFixed(4)
 
     // ── Position sizing check ──

@@ -14,7 +14,13 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { user_id, event_type, event_id, outcome_data } = await req.json()
-    const userId = user_id ?? resolveUserId(req)
+    const userId = await resolveUserId(req)
+    if (!userId) {
+      return jsonResponse({ error: 'Unauthorized' }, 401)
+    }
+    if (user_id && user_id !== userId) {
+      return jsonResponse({ error: 'user_id does not match authenticated user' }, 403)
+    }
     let lessonsCreated = 0
 
     // ── Extract a lesson based on event outcome ──

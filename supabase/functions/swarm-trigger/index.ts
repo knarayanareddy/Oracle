@@ -29,9 +29,12 @@ Deno.serve(async (req: Request) => {
     if (!body.seed_text || body.seed_text.trim().length < 10) {
       return jsonResponse({ error: 'seed_text must be at least 10 characters' }, 400)
     }
-    const agentCount = Math.min(body.agent_count ?? 500, MAX_AGENTS)
-    const roundCount = Math.min(body.round_count ?? 40, MAX_ROUNDS)
-    const userId = resolveUserId(req)
+    const userId = await resolveUserId(req)
+    if (!userId) {
+      return jsonResponse({ error: 'Unauthorized' }, 401)
+    }
+    const agentCount = Math.max(1, Math.min(body.agent_count ?? 500, MAX_AGENTS))
+    const roundCount = Math.max(1, Math.min(body.round_count ?? 40, MAX_ROUNDS))
     const supabase = getServiceClient()
 
     // ── Create simulation record ──
